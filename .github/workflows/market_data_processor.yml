@@ -1,0 +1,44 @@
+name: Market Data Processor
+
+on:
+  workflow_dispatch:
+
+jobs:
+  generate-data:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.x'
+
+    - name: Generate synthetic market data
+      run: |
+        python -c "
+import pandas as pd
+import numpy as np
+from datetime import datetime, timedelta
+
+commodities = ['Crude Oil', 'Gold', 'Silver', 'Natural Gas', 'Wheat']
+start_date = datetime(2024, 9, 1)
+dates = [start_date + timedelta(days=i) for i in range(5)] # 5 days of data
+
+data = []
+for commodity in commodities:
+    for date in dates:
+        price = round(np.random.uniform(50, 200), 2)
+        fx_rate = round(np.random.uniform(1.05, 1.15), 4)
+        volume = int(np.random.uniform(10000, 100000))
+        data.append([commodity, date.strftime('%Y-%m-%d'), price, fx_rate, volume])
+
+df = pd.DataFrame(data, columns=['Commodity', 'Date', 'Price_USD', 'FX_Rate_EUR_USD', 'Volume_Traded'])
+df.to_csv('updated_market_data.csv', index=False)
+"
+    - name: Upload market data artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: market-data
+        path: updated_market_data.csv
